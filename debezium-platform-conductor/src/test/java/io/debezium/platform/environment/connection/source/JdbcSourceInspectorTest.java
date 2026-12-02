@@ -65,14 +65,16 @@ class JdbcSourceInspectorTest {
     void shouldListOnlyTheConfiguredMySqlDatabase() throws Exception {
         MySqlConnection jdbcConnection = mock(MySqlConnection.class);
         when(databaseConnectionFactory.create(any())).thenReturn(jdbcConnection);
-        when(jdbcConnection.readTableNames("app", null, null, new String[]{ "TABLE" }))
+        when(jdbcConnection.database()).thenReturn("app");
+        when(jdbcConnection.getAllTableIds("app"))
                 .thenReturn(Set.of(new TableId("app", null, "orders")));
 
         var tree = sourceInspector
                 .listAvailableCollections(new TestConnectionView(ConnectionEntity.Type.MYSQL, Map.of("hostname", "mysql", "port", 3306, "database", "app")));
 
         assertThat(tree.catalogs()).extracting(CatalogNode::name).containsExactly("app");
-        verify(jdbcConnection, never()).getAllTableIds(any());
+        verify(jdbcConnection).getAllTableIds("app");
+        verify(jdbcConnection, never()).readTableNames(anyString(), any(), any(), any());
     }
 
     @Test
